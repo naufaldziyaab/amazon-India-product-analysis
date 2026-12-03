@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amazon India Product Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, a dashboard for a data analytics project
+   IDEA a newspaper graphics page about one marketplace, finding first
+   PICTURE discount against rating scatter of every product with band averages on top
+   COLOUR white and black only plus one mint field, night is black with mint ink
+   TYPE Space Grotesk 700 for titles and figures + Inter for text
+   LAYOUT mint band with finding and figures, filters, scatter beside band bars, then grids and tables; one column on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#5c5c5c,#a6a6a6);--line:light-dark(#e3e3e3,#2a2a2a);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#0b0b0b);--fieldink:light-dark(#0b0b0b,#b8f5d0);--panel:light-dark(#ffffff,#141414);--bar:light-dark(#111111,#e9e9e9);--soft:light-dark(#f4f4f4,#1c1c1c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-num{font-family:"Space Grotesk",Inter,sans-serif}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--field);color:var(--fieldink);border-bottom:1px solid var(--line)}
+.hero h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance;max-width:20ch}
+.hero p{margin:0;max-width:68ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:0;margin-top:28px;border-top:2px solid currentColor}
+.kpi{padding:12px 16px 4px 0}
+.kpi span{display:block;font-size:13px}
+.kpi b{display:block;font:700 clamp(26px,3vw,36px)/1.1 "Space Grotesk",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.filters{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.filters .wrap{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.chip{font:500 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+select,input[type=search]{font:16px Inter,sans-serif;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.count{font-size:14px;color:var(--mute);margin-left:auto;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.grid3{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
+.card h2{font-size:20px;line-height:1.2;margin:0 0 4px;letter-spacing:-.01em}
+.sub{font-size:14px;color:var(--mute);margin:0 0 14px}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.short{min-height:220px}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:minmax(7em,11em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px;cursor:default}
+.row.click{cursor:pointer}
+.row .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:22px;background:var(--soft);border-radius:4px;overflow:hidden}
+.fill{height:100%;background:var(--bar);border-radius:4px;transition:width .4s ease}
+.row.on .fill{background:var(--mint);box-shadow:inset 0 0 0 1px #0b0b0b}
+.row:hover .fill{opacity:.8}
+.val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.stackbar{display:flex;height:44px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.stackbar div{display:flex;align-items:center;padding:0 10px;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;transition:flex-basis .4s ease}
+.s-pos{background:var(--mint);color:#0b0b0b}
+.s-neu{background:var(--soft);color:var(--ink)}
+.s-neg{background:var(--ink);color:var(--bg)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:10px}
+.tip{position:absolute;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--ink);border-radius:6px;padding:6px 9px;font-size:13px;line-height:1.4;max-width:260px;z-index:3;display:none}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);white-space:nowrap}
+th button{all:unset;cursor:pointer}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tablehead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:flex-end;margin-bottom:10px}
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.ins article{border-top:2px solid var(--ink);padding-top:12px}
+.ins h3{font-size:19px;line-height:1.25;margin:0 0 8px}
+.ins p{margin:0 0 8px;font-size:15px}
+.ins .rec{background:var(--soft);border-radius:8px;padding:10px 12px}
+.ins b.v{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sec{font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.02em;margin:0 0 16px}
+details{font-size:14px;color:var(--mute)}
+.empty{color:var(--mute);font-size:14px;padding:20px 0}
+@media(max-width:900px){.grid3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}.count{margin-left:0;width:100%}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.row{grid-template-columns:minmax(6em,8em) minmax(0,1fr) 3.8em}}
+@media(prefers-reduced-motion:reduce){.fill,.stackbar div{transition:none}}
+</style>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap">
+    <h1>Deeper discounts do not buy better ratings</h1>
+    <p id="lead">Amazon India catalogue of 1,348 products and 9,336 reviews. Loading data.</p>
+    <div class="kpis">
+      <div class="kpi"><span>Products</span><b id="k-n">0</b></div>
+      <div class="kpi"><span>Average rating</span><b id="k-r">0</b></div>
+      <div class="kpi"><span>Average discount</span><b id="k-d">0</b></div>
+      <div class="kpi"><span>Median price</span><b id="k-p">0</b></div>
+      <div class="kpi"><span>Positive reviews</span><b id="k-pos">0</b></div>
+      <div class="kpi"><span>Negative reviews</span><b id="k-neg">0</b></div>
+    </div>
+  </div>
+</header>
+
+<nav class="filters" aria-label="Filters">
+  <div class="wrap">
+    <div id="chips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+    <select id="price" aria-label="Price range">
+      <option value="">All prices</option>
+    </select>
+    <button class="chip" id="reset" type="button">Reset</button>
+    <span class="count" id="count"></span>
+  </div>
+</nav>
+
+<main>
+  <section class="band"><div class="wrap grid3">
+    <div class="card">
+      <h2>Every product by discount and rating</h2>
+      <p class="sub">Each dot is one product. The black line joins the average rating of each discount band. Hover a dot for details.</p>
+      <div class="fig" id="scatter"><svg id="sc-svg" role="img" aria-label="Scatter of discount against rating"></svg><div class="tip" id="sc-tip"></div></div>
+    </div>
+    <div class="card">
+      <h2>Rating falls as discounts deepen</h2>
+      <p class="sub">Average rating per discount band. Bars start at 3.5 so small gaps show.</p>
+      <div class="rows" id="b-disc"></div>
+      <h2 style="margin-top:28px">Rating by price range</h2>
+      <p class="sub">Price after discount in rupees. Bars start at 3.5.</p>
+      <div class="rows" id="b-price"></div>
+    </div>
+  </div></section>
+
+  <section class="band" style="padding-top:0"><div class="wrap grid">
+    <div class="card">
+      <h2>Average rating by category</h2>
+      <p class="sub">Click a category to filter the whole page. Bars start at 3.5.</p>
+      <div class="rows" id="b-cat-r"></div>
+    </div>
+    <div class="card">
+      <h2>Average discount by category</h2>
+      <p class="sub">How hard each category cuts prices. Click to filter.</p>
+      <div class="rows" id="b-cat-d"></div>
+    </div>
+    <div class="card" style="grid-column:1/-1">
+      <h2>Rating distribution</h2>
+      <p class="sub">Number of products at each rating. Most sit between 3.8 and 4.4.</p>
+      <div class="fig short" id="hist"><svg id="h-svg" role="img" aria-label="Histogram of product ratings"></svg><div class="tip" id="h-tip"></div></div>
+    </div>
+  </div></section>
+
+  <section class="band" style="padding-top:0"><div class="wrap">
+    <h2 class="sec">What customers say in reviews</h2>
+    <div class="grid">
+      <div class="card" style="grid-column:1/-1">
+        <h2>Review sentiment split</h2>
+        <p class="sub">Every review scored with the VADER model. Positive at 0.05 or more and negative at minus 0.05 or less.</p>
+        <div class="stackbar" id="stack"><div class="s-pos"></div><div class="s-neu"></div><div class="s-neg"></div></div>
+        <div class="legend"><span>Mint is positive</span><span>Grey is neutral</span><span>Black is negative</span></div>
+      </div>
+      <div class="card">
+        <h2>Low ratings come with negative reviews</h2>
+        <p class="sub">Average share of negative reviews per product by star rating</p>
+        <div class="rows" id="b-negr"></div>
+      </div>
+      <div class="card">
+        <h2>Broken products draw the harshest reviews</h2>
+        <p class="sub">Of reviews that mention a theme the share that is negative. Hover for review counts.</p>
+        <div class="rows" id="b-theme"></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="band" style="padding-top:0"><div class="wrap grid">
+    <div class="card">
+      <div class="tablehead"><div><h2>Top products</h2><p class="sub" style="margin:0">Score is rating times log10 of rating count plus 1</p></div>
+        <input type="search" id="q" placeholder="Search products" aria-label="Search products"></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Product</th><th>Category</th><th class="n">Rating</th><th class="n">Ratings</th><th class="n">Price</th></tr></thead><tbody id="t-top"></tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="tablehead"><div><h2>Most complained about</h2><p class="sub" style="margin:0">At least 5 reviews and 1,000 ratings</p></div></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Product</th><th class="n">Rating</th><th class="n">Negative</th><th class="n">Sentiment</th></tr></thead><tbody id="t-neg"></tbody></table></div>
+    </div>
+  </div></section>
+
+  <section class="band" style="padding-top:0"><div class="wrap">
+    <h2 class="sec">Key insights and recommendations</h2>
+    <p class="sub">Figures here use the full catalogue and do not follow the filters.</p>
+    <div class="ins" id="ins">
+      <article><h3>Deep discounts do not win customers</h3><p>Products discounted up to 20% average <b class="v" id="i1a"></b> stars while those discounted over 80% average <b class="v" id="i1b"></b>. Discount and rating correlate at <b class="v" id="i1c"></b>.</p><p class="rec">Cap routine discounts near 40%. Review any product that needs more than 60% off to sell and fix its quality or listing instead.</p></article>
+      <article><h3>Broken products and after sales service drive complaints</h3><p>Reviews that mention a product breaking are <b class="v" id="i2a"></b> negative and reviews about returns and warranty are <b class="v" id="i2b"></b> negative.</p><p class="rec">Tighten quality checks with electronics and accessory suppliers. Make replacement and warranty steps simple and visible on the product page.</p></article>
+      <article><h3>Review text confirms star ratings</h3><p>Products rated 3.5 or below have <b class="v" id="i3a"></b> negative reviews on average versus <b class="v" id="i3b"></b> for products above 4.5.</p><p class="rec">Track the share of negative reviews each month as an early warning and flag products above 25% for supplier review.</p></article>
+      <article><h3>Premium products satisfy more</h3><p>Products over ₹20K average <b class="v" id="i4a"></b> stars with <b class="v" id="i4b"></b> off. Products under ₹500 average <b class="v" id="i4c"></b> with <b class="v" id="i4d"></b> off.</p><p class="rec">Grow the mid to premium range and sell it on quality and warranty. Bundle cheap accessories rather than discount them further.</p></article>
+      <article><h3>Office Products is small but strong</h3><p>It averages <b class="v" id="i5a"></b> stars with only <b class="v" id="i5b"></b> discount but holds just <b class="v" id="i5c"></b> products.</p><p class="rec">Expand the range since customers rate it highly without big discounts. Treat the result with care until more products are added.</p></article>
+    </div>
+    <details style="margin-top:28px"><summary>Methodology</summary><p>Source is amazon.xlsx after cleaning. Prices and discounts were converted to numbers, three broken rows and 114 duplicate product IDs were removed and image links were stripped from reviews. Sentiment uses VADER on each review. Complaint themes are found with whole word keywords and are indicative. Others groups five categories with seven products in total. Amazon shares one rating count across variants of a product, so tables count such variants once.</p></details>
+  </div></section>
+</main>
+
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const f2 = (v) => (v == null || isNaN(v)) ? 'n/a' : v.toFixed(2);
+  const pct = (v) => (v == null || isNaN(v)) ? 'n/a' : Math.round(v * 100) + '%';
+  const int = (v) => Math.round(v).toLocaleString('en-US');
+  const rp = (v) => '₹' + Math.round(v).toLocaleString('en-US');
+  const mean = (a, f) => a.length ? a.reduce((s, x) => s + f(x), 0) / a.length : NaN;
+  const median = (a) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const corr = (a, fx, fy) => { const mx = mean(a, fx), my = mean(a, fy); let p = 0, q = 0, r = 0; a.forEach((d) => { const x = fx(d) - mx, y = fy(d) - my; p += x * y; q += x * x; r += y * y; }); return p / Math.sqrt(q * r); };
+
+  const CATS = ['Electronics', 'Home and Kitchen', 'Computers and Accessories', 'Office Products', 'Others'];
+  const DISC = [['Up to 20%', 0, 0.2], ['21 to 40%', 0.2, 0.4], ['41 to 60%', 0.4, 0.6], ['61 to 80%', 0.6, 0.8], ['Over 80%', 0.8, 1.01]];
+  const PRICE = [['Under ₹500', 0, 500], ['₹500 to 1K', 500, 1000], ['₹1K to 5K', 1000, 5000], ['₹5K to 20K', 5000, 20000], ['Over ₹20K', 20000, Infinity]];
+  const RAT = [['3.5 or below', 0, 3.5], ['3.6 to 3.9', 3.5, 3.9], ['4.0 to 4.2', 3.9, 4.2], ['4.3 to 4.5', 4.2, 4.5], ['Above 4.5', 4.5, 5]];
+  const inDisc = (d, b) => b[1] === 0 ? d.disc <= b[2] : d.disc > b[1] && d.disc <= b[2];
+  const inBand = (v, b) => v > b[1] && v <= b[2];
+
+  let ALL = [], THEMES = [], sel = new Set(), priceBand = '', query = '';
+
+  // controls
+  $('chips').innerHTML = CATS.map((c) => `<button class="chip" type="button" aria-pressed="false" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  $('price').innerHTML += PRICE.map((b, i) => `<option value="${i}">${esc(b[0])}</option>`).join('');
+  const toggle = (c) => { sel.has(c) ? sel.delete(c) : sel.add(c); render(); };
+  $('chips').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) toggle(b.dataset.c); });
+  $('price').addEventListener('change', (e) => { priceBand = e.target.value; render(); });
+  $('reset').addEventListener('click', () => { sel.clear(); priceBand = ''; $('price').value = ''; render(); });
+  $('q').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); drawTop(current()); });
+
+  const current = () => ALL.filter((d) => (!sel.size || sel.has(d.cat)) && (priceBand === '' || inBand(d.price, PRICE[+priceBand])));
+
+  function bars(el, rows, opt) {
+    const vals = rows.map((r) => r.v).filter((v) => !isNaN(v));
+    if (!vals.length) { el.innerHTML = '<p class="empty">No products match these filters.</p>'; return; }
+    const lo = opt.base || 0, hi = Math.max(...vals);
+    el.innerHTML = rows.map((r) => {
+      const w = isNaN(r.v) ? 0 : Math.max(2, (r.v - lo) / ((hi - lo) || 1) * 100);
+      return `<div class="row${opt.click ? ' click' : ''}${r.on ? ' on' : ''}" data-k="${esc(r.k)}" title="${esc(r.t || '')}"><span class="lab">${esc(r.k)}</span><div class="track"><div class="fill" style="width:${w}%"></div></div><span class="val">${esc(opt.fmt(r.v))}</span></div>`;
+    }).join('');
+  }
+  $('b-cat-r').addEventListener('click', (e) => { const r = e.target.closest('[data-k]'); if (r) toggle(r.dataset.k); });
+  $('b-cat-d').addEventListener('click', (e) => { const r = e.target.closest('[data-k]'); if (r) toggle(r.dataset.k); });
+
+  function drawScatter(rows) {
+    const s = $('sc-svg'), W = s.clientWidth, H = s.clientHeight;
+    if (!W || !H) return;
+    const m = { l: 40, r: 16, t: 12, b: 36 };
+    const x = (v) => m.l + v * (W - m.l - m.r), y = (v) => H - m.b - (v - 2) / 3 * (H - m.t - m.b);
+    const ticksX = W < 520 ? [0, 0.5, 1] : [0, 0.2, 0.4, 0.6, 0.8, 1];
+    let g = ticksX.map((t) => `<line x1="${x(t)}" x2="${x(t)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--line)"/><text x="${x(t)}" y="${H - m.b + 20}" text-anchor="middle">${t * 100}%</text>`).join('');
+    g += [2, 3, 4, 5].map((t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end">${t.toFixed(1)}</text>`).join('');
+    g += `<text x="${W - m.r}" y="${H - 4}" text-anchor="end">Discount</text>`;
+    g += rows.map((d) => `<circle cx="${x(d.disc).toFixed(1)}" cy="${y(d.rating).toFixed(1)}" r="3.2" fill="var(--mint)" stroke="#0b0b0b" stroke-opacity=".55" stroke-width=".7" fill-opacity=".85"/>`).join('');
+    const avg = DISC.map((b) => { const r = rows.filter((d) => inDisc(d, b)); return r.length ? [x(mean(r, (d) => d.disc)), y(mean(r, (d) => d.rating))] : null; }).filter(Boolean);
+    if (avg.length > 1) g += `<polyline points="${avg.map((p) => p.join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>` + avg.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="var(--ink)"/>`).join('');
+    s.innerHTML = g;
+    s._pts = rows.map((d) => [x(d.disc), y(d.rating), d]);
+  }
+  $('sc-svg').addEventListener('pointermove', (e) => {
+    const s = $('sc-svg'), tip = $('sc-tip'), r = s.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    let best = null, bd = 144;
+    (s._pts || []).forEach((p) => { const dd = (p[0] - px) ** 2 + (p[1] - py) ** 2; if (dd < bd) { bd = dd; best = p; } });
+    if (!best) { tip.style.display = 'none'; return; }
+    const d = best[2];
+    tip.textContent = `${d.name.slice(0, 70)}${d.name.length > 70 ? '…' : ''}\nRating ${d.rating.toFixed(1)} from ${int(d.rc)} ratings\n${pct(d.disc)} off to ${rp(d.price)}`;
+    tip.style.whiteSpace = 'pre-line'; tip.style.display = 'block';
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    tip.style.left = Math.min(Math.max(0, best[0] + 12), r.width - tw) + 'px';
+    tip.style.top = Math.max(0, best[1] - th - 10) + 'px';
+  });
+  $('sc-svg').addEventListener('pointerleave', () => { $('sc-tip').style.display = 'none'; });
+
+  function drawHist(rows) {
+    const s = $('h-svg'), W = s.clientWidth, H = s.clientHeight;
+    if (!W || !H) return;
+    const bins = [{ k: 'Below 3.5', n: 0 }];
+    for (let v = 35; v <= 50; v++) bins.push({ k: (v / 10).toFixed(1), n: 0 });
+    rows.forEach((d) => { const v = Math.round(d.rating * 10); bins[v < 35 ? 0 : v - 34].n++; });
+    const m = { l: 6, r: 6, t: 22, b: 26 }, bw = (W - m.l - m.r) / bins.length, max = Math.max(1, ...bins.map((b) => b.n));
+    const y = (v) => H - m.b - v / max * (H - m.t - m.b);
+    s.innerHTML = bins.map((b, i) => {
+      const x0 = m.l + i * bw + 2, w = bw - 4;
+      const lab = (W < 520 && i % 2) ? '' : `<text x="${x0 + w / 2}" y="${H - 8}" text-anchor="middle">${i === 0 ? '&lt;3.5' : b.k}</text>`;
+      const v = bw > 26 && b.n ? `<text x="${x0 + w / 2}" y="${y(b.n) - 6}" text-anchor="middle" style="fill:var(--ink)">${b.n}</text>` : '';
+      return `<rect x="${x0}" y="${y(b.n)}" width="${w}" height="${H - m.b - y(b.n)}" rx="3" fill="var(--bar)" data-i="${i}"/>${v}${lab}`;
+    }).join('') + `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--mute)"/>`;
+    s._bins = bins; s._bw = bw; s._ml = m.l;
+  }
+  $('h-svg').addEventListener('pointermove', (e) => {
+    const s = $('h-svg'), tip = $('h-tip'), r = s.getBoundingClientRect(), i = Math.floor((e.clientX - r.left - s._ml) / s._bw);
+    const b = s._bins && s._bins[i];
+    if (!b) { tip.style.display = 'none'; return; }
+    tip.textContent = `Rating ${b.k}: ${b.n} products`; tip.style.display = 'block';
+    tip.style.left = Math.min(Math.max(0, e.clientX - r.left + 12), r.width - tip.offsetWidth) + 'px'; tip.style.top = '0px';
+  });
+  $('h-svg').addEventListener('pointerleave', () => { $('h-tip').style.display = 'none'; });
+
+  function drawTop(rows) {
+    const seen = new Set();
+    const list = rows.filter((d) => !query || d.name.toLowerCase().includes(query))
+      .map((d) => ({ d, s: d.rating * Math.log10(d.rc + 1) })).sort((a, b) => b.s - a.s)
+      .filter(({ d }) => { const k = d.rating + '|' + d.rc; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 10);
+    $('t-top').innerHTML = list.length ? list.map(({ d }) => `<tr><td data-l="Product">${esc(d.name.slice(0, 80))}${d.name.length > 80 ? '…' : ''}</td><td data-l="Category">${esc(d.cat)}</td><td class="n" data-l="Rating">${d.rating.toFixed(1)}</td><td class="n" data-l="Ratings">${int(d.rc)}</td><td class="n" data-l="Price">${rp(d.price)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">No products match.</td></tr>';
+  }
+  function drawNeg(rows) {
+    const seen = new Set();
+    const list = rows.filter((d) => d.nr >= 5 && d.rc >= 1000).sort((a, b) => b.pn - a.pn || a.sent - b.sent)
+      .filter((d) => { const k = d.rc + '|' + d.sent; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
+    $('t-neg').innerHTML = list.length ? list.map((d) => `<tr><td data-l="Product">${esc(d.name.slice(0, 80))}${d.name.length > 80 ? '…' : ''}</td><td class="n" data-l="Rating">${d.rating.toFixed(1)}</td><td class="n" data-l="Negative">${pct(d.pn)}</td><td class="n" data-l="Sentiment">${f2(d.sent)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">No products match.</td></tr>';
+  }
+
+  function render() {
+    document.querySelectorAll('#chips [data-c]').forEach((b) => b.setAttribute('aria-pressed', sel.has(b.dataset.c)));
+    const rows = current(), nRev = rows.reduce((s, d) => s + d.nr, 0);
+    const pos = nRev ? rows.reduce((s, d) => s + d.pp * d.nr, 0) / nRev : NaN, neg = nRev ? rows.reduce((s, d) => s + d.pn * d.nr, 0) / nRev : NaN;
+    $('count').textContent = `Showing ${int(rows.length)} of ${int(ALL.length)} products`;
+    $('k-n').textContent = int(rows.length); $('k-r').textContent = f2(mean(rows, (d) => d.rating));
+    $('k-d').textContent = pct(mean(rows, (d) => d.disc)); $('k-p').textContent = rows.length ? rp(median(rows.map((d) => d.price))) : 'n/a';
+    $('k-pos').textContent = pct(pos); $('k-neg').textContent = pct(neg);
+
+    const catRows = CATS.map((c) => { const r = ALL.filter((d) => d.cat === c && (priceBand === '' || inBand(d.price, PRICE[+priceBand]))); return { c, r }; });
+    bars($('b-cat-r'), catRows.map(({ c, r }) => ({ k: c, v: mean(r, (d) => d.rating), on: sel.has(c), t: `${r.length} products` })), { base: 3.5, fmt: f2, click: true });
+    bars($('b-cat-d'), catRows.map(({ c, r }) => ({ k: c, v: mean(r, (d) => d.disc), on: sel.has(c), t: `${r.length} products` })), { fmt: pct, click: true });
+    bars($('b-disc'), DISC.map((b) => { const r = rows.filter((d) => inDisc(d, b)); return { k: b[0], v: mean(r, (d) => d.rating), t: `${r.length} products` }; }), { base: 3.5, fmt: f2 });
+    bars($('b-price'), PRICE.map((b, i) => { const r = rows.filter((d) => inBand(d.price, b)); return { k: b[0], v: mean(r, (d) => d.rating), on: priceBand === String(i), t: `${r.length} products` }; }), { base: 3.5, fmt: f2 });
+    bars($('b-negr'), RAT.map((b) => { const r = rows.filter((d) => inBand(d.rating, b)); return { k: b[0], v: mean(r, (d) => d.pn), t: `${r.length} products` }; }), { fmt: pct });
+
+    const cats = sel.size ? [...sel] : CATS;
+    const th = {}; THEMES.filter((t) => cats.includes(t.cat)).forEach((t) => { th[t.theme] = th[t.theme] || { n: 0, neg: 0 }; th[t.theme].n += t.n; th[t.theme].neg += t.neg; });
+    bars($('b-theme'), Object.entries(th).map(([k, o]) => ({ k, v: o.neg / o.n, t: `${int(o.n)} reviews mention this` })).sort((a, b) => b.v - a.v), { fmt: pct });
+
+    const st = $('stack').children, parts = [pos, 1 - pos - neg, neg];
+    [...st].forEach((el, i) => { const v = parts[i]; el.style.flex = `0 0 ${isNaN(v) ? 0 : v * 100}%`; el.textContent = isNaN(v) || v < 0.06 ? '' : pct(v); });
+
+    drawScatter(rows); drawHist(rows); drawTop(rows); drawNeg(rows);
+  }
+
+  function insights() {
+    const by = (arr, f) => arr.filter(f);
+    $('i1a').textContent = f2(mean(by(ALL, (d) => inDisc(d, DISC[0])), (d) => d.rating));
+    $('i1b').textContent = f2(mean(by(ALL, (d) => inDisc(d, DISC[4])), (d) => d.rating));
+    $('i1c').textContent = f2(corr(ALL, (d) => d.disc, (d) => d.rating));
+    const tAll = (name) => { const r = THEMES.filter((t) => t.theme === name); return r.reduce((s, t) => s + t.neg, 0) / r.reduce((s, t) => s + t.n, 0); };
+    $('i2a').textContent = pct(tAll('Broken or stopped working')); $('i2b').textContent = pct(tAll('Returns and warranty'));
+    $('i3a').textContent = pct(mean(by(ALL, (d) => inBand(d.rating, RAT[0])), (d) => d.pn)); $('i3b').textContent = pct(mean(by(ALL, (d) => inBand(d.rating, RAT[4])), (d) => d.pn));
+    const hi = by(ALL, (d) => inBand(d.price, PRICE[4])), lo = by(ALL, (d) => inBand(d.price, PRICE[0]));
+    $('i4a').textContent = f2(mean(hi, (d) => d.rating)); $('i4b').textContent = pct(mean(hi, (d) => d.disc));
+    $('i4c').textContent = f2(mean(lo, (d) => d.rating)); $('i4d').textContent = pct(mean(lo, (d) => d.disc));
+    const op = by(ALL, (d) => d.cat === 'Office Products');
+    $('i5a').textContent = f2(mean(op, (d) => d.rating)); $('i5b').textContent = pct(mean(op, (d) => d.disc)); $('i5c').textContent = int(op.length);
+    $('lead').textContent = `Amazon India catalogue of ${int(ALL.length)} products and ${int(ALL.reduce((s, d) => s + d.nr, 0))} customer reviews. Products discounted over 80% average ${f2(mean(by(ALL, (d) => inDisc(d, DISC[4])), (d) => d.rating))} stars, below the ${f2(mean(by(ALL, (d) => inDisc(d, DISC[0])), (d) => d.rating))} of products discounted up to 20%.`;
+  }
+
+  const roSc = new ResizeObserver(() => drawScatter(current())); roSc.observe($('sc-svg'));
+  const roH = new ResizeObserver(() => drawHist(current())); roH.observe($('h-svg'));
+
+  Promise.all([fetch('data/products.json').then((r) => r.json()), fetch('data/themes.json').then((r) => r.json())])
+    .then(([p, t]) => { ALL = p; THEMES = t; insights(); render(); })
+    .catch(() => { $('lead').textContent = 'The data files could not be loaded. Refresh the page to try again.'; });
+}
+</script>
+</body>
+</html>
