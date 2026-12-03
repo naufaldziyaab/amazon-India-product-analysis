@@ -2,7 +2,7 @@
 
 End to end data analytics project on 1,348 Amazon India products and 9,336 customer reviews. It covers data cleaning, exploratory analysis, review sentiment analysis, an Excel dashboard and an interactive web dashboard.
 
-**Live dashboard:** https://YOUR-USERNAME.github.io/amazon-india-product-analysis/
+**Live dashboard:** https://naufaldziyaab.github.io/amazon-India-product-analysis/
 
 ![Excel dashboard](images/excel_dashboard.png)
 
