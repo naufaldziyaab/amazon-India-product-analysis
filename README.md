@@ -17,7 +17,7 @@ Deeper discounts do not buy better ratings. Products discounted up to 20% averag
 
 ## Tools
 
-Python (pandas), Excel, HTML, CSS and JavaScript, SQL, Power BI
+Python (pandas, VaderSentiment), Excel, HTML, CSS and JavaScript, SQL, Power BI
 
 ## Project steps
 
